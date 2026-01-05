@@ -13,11 +13,12 @@ import (
 
 var upgrader = websocket.Upgrader{
 	CheckOrigin: func(r *http.Request) bool {
-		return true
+		return true // allow all origins for testing
 	},
 }
 
 func wsHandler(w http.ResponseWriter, r *http.Request) {
+	// Upgrade HTTP → WebSocket
 	conn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
 		log.Println("Upgrade error:", err)
@@ -39,6 +40,16 @@ func wsHandler(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}()
+
+	//Read loop to receive messages from client
+	for {
+		_, msg, err := conn.ReadMessage()
+		if err != nil {
+			fmt.Println("Read error:", err)
+			break
+		}
+		fmt.Println("Received:", string(msg))
+	}
 }
 
 func main() {
@@ -48,11 +59,11 @@ func main() {
 	}
 	port := os.Getenv("PORT")
 	if port == "" {
-		port = "8080"
+		port = "8080" // fallback for local dev
 	}
 
 	http.HandleFunc("/ws", wsHandler)
 
-	fmt.Println("WebSocket server running on:" + port + "/ws")
+	fmt.Println("WebSocket server running on ws://localhost:8080/ws")
 	log.Fatal(http.ListenAndServe(":"+port, nil))
 }
